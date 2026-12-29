@@ -4,12 +4,33 @@ on:
   workflow_dispatch:
 
 jobs:
+  filter:
+    runs-on: ubuntu-24.04
+    outputs:
+      services: ${{steps.filter.outputs.changes}}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@ff7abcd0c3c05ccf6adc123a8cd1fd4fb30fb493
+      - name: Paths Changes Filter
+        id: filter
+        uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 #v3.0.2
+        with:
+          token: ${{secrets.GITHUB_TOKEN}}
+          filters: .github/utils/file-filters.yaml
+
   tests:
+    needs: filter
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        service: ["services/node/api-node", "services/go/api-golang", "services/react/client-react", "services/python/load-generator-python"]
+        service:
+          [
+            "services/node/api-node",
+            "services/go/api-golang",
+            "services/react/client-react",
+            "services/python/load-generator-python",
+          ]
     steps:
       - name: Checkout
         uses: actions/checkout@ff7abcd0c3c05ccf6adc123a8cd1fd4fb30fb493 #v5.0.0
@@ -30,7 +51,7 @@ jobs:
           cache-dependency-path: services/go/api-golang/go.sum
       - name: Install Poetry
         if: ${{startsWith(matrix.service, 'services/python/')}}
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263  #v1.4.2  
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 #v1.4.2
       - name: Setup Python environment
         if: ${{startsWith(matrix.service, 'services/python/')}}
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 #v5.6.0
